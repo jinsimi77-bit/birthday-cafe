@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#fde9ec">
 <title>For YUEMEI · Birthday Café</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Noto+Serif+SC:wght@500;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Playfair+Display:ital,wght@1,600&family=Noto+Serif+SC:wght@500;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root{--pink:#f4b6c2;--rose:#d9788f;--cream:#fff6ef;--ink:#7a4a55}
   *{box-sizing:border-box}
@@ -155,6 +155,7 @@
   }
 </style>
 <script defer src="sfx.js"></script>
+<script defer src="banner.js?v=4"></script>
 <script defer src="booth.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -204,6 +205,7 @@ const CFG = {
     { cap: 'No.5', note: '可爱和漂亮，怎么两样都占了。', img: 'photos/5.jpg', fy: 0.24 },
     { cap: 'No.6', note: '建议把这张放大，挂在客厅正中间。', img: 'photos/6.jpg', fy: 0.45 }
   ],
+  framePhoto: 'photos/frame.jpg',   // 菜单旁大相框里的照片（竖版 3:4）
   menuTitle: 'YUEMEI 特调',
   menu: [
     { n: '玫瑰荔枝气泡', d: '甜甜的，像今天的心情', p: '¥ 爱' },
@@ -488,25 +490,18 @@ reg(winG, 'window');
 /* ========================================================================
    横幅 / 小旗 / 灯串
    ======================================================================== */
-const bannerGrp = new THREE.Group(); bannerGrp.position.set(.3, 3.35, .1); back.add(bannerGrp);
+const bannerGrp = new THREE.Group(); bannerGrp.position.set(.05, 3.5, .1); back.add(bannerGrp);
 const gloss = (g, text, x, y, px) => {   // 带白边的光泽花体
   g.font = 'italic 600 ' + px + 'px ' + SCRIPT; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = px * .12; g.strokeStyle = '#fff'; g.strokeText(text, x, y);
   const f = g.createLinearGradient(0, y - px * .75, 0, y + px * .2); f.addColorStop(0, '#f7a8c0'); f.addColorStop(.55, '#e4759a'); f.addColorStop(1, '#c9507a'); g.fillStyle = f; g.fillText(text, x, y);
 };
 const spark = (g, x, y, r, col = '#f29ab5') => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); };
-const bannerTex = cv(1024, 384, (g, w, h) => {
-  g.fillStyle = '#fffcfa'; g.beginPath(); g.ellipse(w / 2, h / 2, 500, 184, 0, 0, 7); g.fill();
-  g.strokeStyle = '#f2a9bf'; g.lineWidth = 6; g.beginPath(); g.ellipse(w / 2, h / 2, 468, 138, -.085, 0, 7); g.stroke();
-  g.textAlign = 'center'; g.fillStyle = '#c4517a'; g.font = 'italic 600 50px ' + SCRIPT; g.fillText('happy birthday', w / 2, 112);
-  gloss(g, CFG.name, w / 2, 254, 160);
-  g.fillStyle = '#c4517a'; g.font = '500 30px ' + SANS; g.fillText('✦ 愿你一直被爱着 ✦', w / 2, 322);
-  spark(g, 150, 128, 30); spark(g, 872, 268, 22); spark(g, 800, 96, 14);
-});
-mesh(new THREE.PlaneGeometry(4.2, 1.575), new THREE.MeshStandardMaterial({ map: bannerTex, transparent: true, roughness: .9, side: THREE.DoubleSide, alphaTest: .05 }), { parent: bannerGrp, cast: true });
-for (const s of [-1, 1]) {
-  mesh(new THREE.CylinderGeometry(.012, .012, .9), std('#e6c7b6'), { parent: bannerGrp, x: s * 1.9, y: .95 });
-  const b = makeBow('#f4a9b9', 1.15); b.position.set(s * 2.02, .12, .05); bannerGrp.add(b);
-}
+// 长条应援横幅（内容在 banner.js）：画好后刷新贴图
+const bannerTex = cv(1800, 620, (g, w, h) => { g.fillStyle = '#fbe9ea'; g.fillRect(0, 0, w, h); });
+window.drawBanner(bannerTex.image).then(() => { bannerTex.needsUpdate = true; }).catch(e => console.warn('横幅加载失败', e));
+mesh(RB(3.76, 1.33, .05, .02), goldM(), { parent: bannerGrp, z: -.02, cast: true });
+mesh(new THREE.PlaneGeometry(3.7, 3.7 * 620 / 1800), new THREE.MeshBasicMaterial({ map: bannerTex, color: '#f4eeee' }), { parent: bannerGrp, z: .012, recv: false });
+for (const s of [-1, 1]) { const b = makeBow('#f4a9b9', .6); b.position.set(s * 1.8, .6, .07); bannerGrp.add(b); }
 proxy(bannerGrp, 1.4, 0, 0, .2, 1.8, .5, .4); reg(bannerGrp, 'banner');
 
 function bunting(g, x0, x1, y, sag, n) {   // 细珍珠链(原来的三角彩旗太抢眼)
@@ -613,7 +608,7 @@ proxy(chand, .8, 0, 0, 0); reg(chand, 'chandelier');
 /* ========================================================================
    扭蛋机
    ======================================================================== */
-const gacha = new THREE.Group(); gacha.position.set(1.0, 0, -4.15); scene.add(gacha);
+const gacha = new THREE.Group(); gacha.position.set(1.5, 0, -4.15); scene.add(gacha);
 mesh(RB(1.0, .82, 1.0, .08), glaze('#f4a9b9', { clearcoat: .5 }), { parent: gacha, y: .41, cast: true });
 mesh(new THREE.TorusGeometry(.52, .03, 8, 32), gold, { parent: gacha, y: .83, rx: Math.PI / 2 });
 mesh(new THREE.CylinderGeometry(.52, .52, .08, 32), std('#fffaf5'), { parent: gacha, y: .86 });
@@ -631,7 +626,7 @@ mesh(RB(.38, .24, .05, .03), std('#c9788c'), { parent: gacha, y: .17, z: .51 });
 const gLabel = cv(256, 64, (g, w, h) => { g.fillStyle = '#fffaf5'; rr(g, 4, 4, w - 8, h - 8, 14); g.fill(); g.fillStyle = '#d9788f'; g.font = 'italic 600 29px ' + SCRIPT; g.textAlign = 'center'; g.fillText('✿ Gacha ✿', w / 2, 46); });
 const gLabelMesh = mesh(new THREE.PlaneGeometry(.64, .16), new THREE.MeshBasicMaterial({ map: gLabel, transparent: true }), { parent: gacha, y: .74, z: .53, recv: false });   // 标牌字样:Blender 机身的标牌在 z≈.515,字贴在它前面
 const gachaOld = gacha.children.filter(c => c !== knob && c !== gLabelMesh);   // 旋钮要转动,保留;其余换成 Blender 模型
-blob(1.0, -4.15, 1.9);
+blob(1.5, -4.15, 1.9);
 proxy(gacha, .85, 0, 1.0, 0); reg(gacha, 'gacha');
 let capsule = null, gachaBusy = false, gachaBag = [];
 
@@ -694,6 +689,15 @@ mesh(RB(1.6, 2.1, .08, .06), glaze('#f6c3cf', { clearcoat: .4 }), { parent: menu
 mesh(new THREE.PlaneGeometry(1.44, 1.94), new THREE.MeshBasicMaterial({ map: menuTex }), { parent: menuG, z: .045, recv: false });
 proxy(menuG, 1.1, 0, 0, .2, .8, 1, .3); reg(menuG, 'menu');
 
+// 菜单旁的竖版大相框：画面和照片同为 3:4，不会拉伸
+{
+  const W = 1.02, H = 1.36, f = new THREE.Group(); f.position.set(2.6, 2.42, .06); back.add(f);
+  mesh(RB(W + .16, H + .16, .07, .03), goldM(), { parent: f, cast: true });
+  mesh(RB(W + .05, H + .05, .03, .012), std('#fffaf5'), { parent: f, z: .03 });
+  const tex = new THREE.TextureLoader().load(CFG.framePhoto); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, color: '#f4eeee' }), { parent: f, z: .048, recv: false });
+}
+
 /* ========================================================================
    唱片机(窗下)
    ======================================================================== */
@@ -734,7 +738,12 @@ mesh(RB(2.1, .1, .95, .03), glaze('#fffaf5'), { parent: shelf, y: 2.65, cast: tr
   inst(new THREE.BoxGeometry(1, 1, 1), std('#ffffff', { roughness: .7 }), items, shelf);
   mesh(new THREE.LatheGeometry([[0, 0], [.08, 0], [.12, .12], [.06, .22], [.07, .26], [0, .26]].map(([x, y]) => new THREE.Vector2(x, y)), 20), glaze('#f9cfd8'), { parent: shelf, x: -.5, y: 1.88, z: .1 });
   for (let k = 0; k < 3; k++) { const r = rosette(['#f4a9b9', '#fff', '#e98aa2'][k], .06); r.position.set(-.5 + (k - 1) * .06, 2.2 + (k % 2) * .04, .1); shelf.add(r); }
-  mesh(RB(.4, .5, .03, .02), gold, { parent: shelf, x: .35, y: 2.15, z: .1, rx: -.1 }); mesh(new THREE.PlaneGeometry(.32, .42), std('#f9cfd8'), { parent: shelf, x: .35, y: 2.15, z: .12, rx: -.1 });
+  { // 书架上的立相框（放她许愿那张）
+    const f = new THREE.Group(); f.position.set(.45, 1.965, .24); f.rotation.y = -.1; shelf.add(f);
+    mesh(RB(.4, .51, .05, .02), gold, { parent: f, y: .255, cast: true });
+    const tex = new THREE.TextureLoader().load('photos/shelf.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    mesh(new THREE.PlaneGeometry(.345, .46), new THREE.MeshBasicMaterial({ map: tex, color: '#f4eeee' }), { parent: f, y: .255, z: .027, recv: false });
+  }
   mesh(new THREE.SphereGeometry(.12, 14, 12), velvet('#e9c9b0'), { parent: shelf, x: -.1, y: 2.37, z: .1 });
 }
 blob(-1.55, -HZ + .5, 2.4, 1.4);
@@ -894,7 +903,7 @@ proxy(roseT, .6, 0, 1.2, 0); reg(roseT, 'roses');
 
 const balloons = [];
 // 三束气球：拍照花环旁、窗户和横幅之间、右后角（都避开照片墙）
-[[[-5.2, 4.75], [-4.6, 4.8], [-5.55, 4.3]], [[-2.5, -4.55], [-2.25, -4.3], [-2.75, -4.35]], [[5.5, -4.4], [5.0, -4.6], [5.55, -3.8]]]
+[[[-5.2, 4.75], [-4.6, 4.8], [-5.55, 4.3]], [[-5.5, -4.65], [-5.15, -4.6], [-5.6, -4.35]], [[5.5, -4.4], [5.0, -4.6], [5.55, -3.8]]]
   .flatMap(spot => spot.map(([x, z], k) => [x, z, ['#f4a9b9', '#fff3ee', '#e98aa2'][k], k]))
   .forEach(([x, z, col, k], i) => {
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
@@ -935,8 +944,8 @@ function artTex(c1, c2, label) {
   t.flipY = false; return t;
 }
 async function loadModels() {
-  const ids = ['ArmChair_01', 'sofa_03', 'side_table_tall_01', 'vintage_oil_lamp', 'ceramic_vase_02', 'ceramic_vase_04', 'standing_picture_frame_02', 'fancy_picture_frame_01'];
-  const [armM, sofaM, tableM, lampM, v2M, v4M, pfM, ffM] = await Promise.all(ids.map(loadGLB));
+  const ids = ['ArmChair_01', 'sofa_03', 'side_table_tall_01', 'vintage_oil_lamp', 'ceramic_vase_02', 'ceramic_vase_04'];
+  const [armM, sofaM, tableM, lampM, v2M, v4M] = await Promise.all(ids.map(loadGLB));
   const goldRamp = ['#b8905c', '#ffeec6'], pinkRamp = ['#e79db1', '#fff0f2'];
 
   if (armM) { // 扶手椅(替换拍照角的自制椅子)
@@ -967,14 +976,6 @@ async function loadModels() {
   };
   if (v4M) vaseDo(v4M, WX - .65, 1.1, -HZ + .2, 1.7, .1);     // 窗台
   if (v2M) vaseDo(v2M, 5.35, 1.125, -HZ + .9, 1.9, .11);        // 吧台右端
-  if (pfM) { // 书架上的立式相框
-    paintModel(pfM, (m) => { if (m.name === 'standing_picture_frame_02' && m.map) { m.map = recolor(m.map, [goldRamp], .05, .8); m.color.set('#fff'); } if (m.name.endsWith('artwork')) { m.map = artTex('#f9a8bd', '#fcd5dd', 'You'); m.color.set('#fff'); } if (m.name.endsWith('glass')) glassify(m, .12); });
-    pfM.scale.setScalar(1.7); pfM.position.set(.6, 1.96, .16); pfM.rotation.y = -.25; shelf.add(pfM);
-  }
-  if (ffM) { // 后墙上的华丽相框
-    paintModel(ffM, (m) => { if (m.name === 'fancy_picture_frame_01' && m.map) { m.map = recolor(m.map, [goldRamp], .05, .8); m.color.set('#fff'); } if (m.name.endsWith('canvas')) { m.map = artTex('#f6c8a8', '#fde6d0', 'Us'); m.color.set('#fff'); } });
-    ffM.scale.setScalar(1.7); ffM.position.set(-.1, 2.1, .08); back.add(ffM);
-  }
 }
 /* ---- 自制模型:在 Blender 里建好再导出的 GLB(blender/make_models.py 生成) ---- */
 const loadCustom = n => new Promise(res => gltfLoader.load(`models/custom/${n}.glb`, g => res(g.scene), undefined, () => { console.warn('自制模型加载失败:', n); res(null); }));
@@ -1047,8 +1048,8 @@ function hot(name, x, y, z) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: hotTex, transparent: true, depthTest: false }));
   s.position.set(x, y, z); s.scale.setScalar(.8); s.renderOrder = 10; s.userData.action = name; s.userData.base = y; scene.add(s); interact.push(s); hotspots[name] = s;
 }
-hot('cake', 0, 2.95, CZ); hot('chandelier', 0, 4.3, CZ); hot('gacha', 1.0, 2.5, -4.15); hot('polaroid', -5.5, 4.0, -2.6); hot('notes', -5.5, 3.35, .3);
-hot('menu', 4.2, 4.0, -4.6); hot('card', 3.0, 2.0, -4.05); hot('roses', 4.9, 2.2, -.2); hot('banner', .3, 4.15, -4.6);
+hot('cake', 0, 2.95, CZ); hot('chandelier', 0, 4.3, CZ); hot('gacha', 1.5, 2.5, -4.15); hot('polaroid', -5.5, 4.0, -2.6); hot('notes', -5.5, 3.35, .3);
+hot('menu', 4.2, 4.0, -4.6); hot('card', 3.0, 2.0, -4.05); hot('roses', 4.9, 2.2, -.2); hot('banner', .05, 4.4, -4.6);
 hot('window', WX, 3.85, -4.7); hot('record', WX, 1.75, -4.45); hot('books', -1.55, 2.95, -4.45); hot('gifts', 3.8, 1.55, 2.3);
 hot('photo', -3.3, 1.7, 4.25); hot('teddy', -HX + .85, 1.9, 3.2);
 
@@ -1111,7 +1112,7 @@ mb.addEventListener('click', e => {
    镜头:聚焦 / 回到全景
    ======================================================================== */
 const FOCUS = {
-  cake: [0, 1.9, CZ, .5], chandelier: [0, 3.65, CZ, .55], gacha: [1.0, 1.3, -4.15, .4], polaroid: [-5.3, 2.4, -2.6, .5], banner: [.3, 3.3, -4.6, .55],
+  cake: [0, 1.9, CZ, .5], chandelier: [0, 3.65, CZ, .55], gacha: [1.5, 1.3, -4.15, .4], polaroid: [-5.3, 2.4, -2.6, .5], banner: [.05, 3.45, -4.6, .55],
   menu: [4.2, 2.6, -4.6, .42], notes: [-5.4, 2.4, .3, .45], card: [3.0, 1.5, -4.0, .4], roses: [4.9, 1.3, -.2, .4], window: [WX, 2.4, -4.8, .55],
   record: [WX, 1.2, -4.3, .4], books: [-1.55, 1.5, -4.4, .52], gifts: [3.8, .8, 2.3, .42], teddy: [-HX + .85, 1.0, 3.2, .4]
 };
