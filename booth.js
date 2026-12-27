@@ -164,9 +164,10 @@
     S.shots = [];
     for (let i = 0; i < L.n; i++) {
       go.textContent = `第 ${i + 1} / ${L.n} 张`;
-      for (let s = +S.sec; s > 0; s--) { count.textContent = s; await sleep(1000); if (id !== run) return; }
+      for (let s = +S.sec; s > 0; s--) { count.textContent = s; window.SFX?.play('count'); await sleep(1000); if (id !== run) return; }
       count.textContent = '';
       S.shots.push(toCell(video, video.videoWidth, video.videoHeight, true));   // 和预览一样左右镜像
+      window.SFX?.play('shutter');
       const fl = document.getElementById('flash');
       if (fl) { fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 90); }
       await sleep(700); if (id !== run) return;

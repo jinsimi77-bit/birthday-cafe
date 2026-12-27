@@ -68,6 +68,8 @@
   .pola .ph{height:190px;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:54px;color:#fff;gap:6px;overflow:hidden}
   .pola .ph img{width:100%;height:100%;object-fit:cover}
   .pola .ph small{font-size:13px;opacity:.9}
+  .pola.has{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
+  .pola.has img{display:block;max-width:100%;max-height:min(360px,52vh);border-radius:3px}
   .pola .cap{font-family:"Playfair Display","Noto Serif SC",serif;font-style:italic;font-weight:600;font-size:28px;color:var(--rose);text-align:center;padding-top:4px}
   .nav{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
   .nav button{border:0;background:#f9d4dc;color:var(--rose);font-size:20px;width:44px;height:44px;border-radius:50%}
@@ -142,7 +144,17 @@
   #hud .title small{display:block;font-size:12px;font-weight:600}
   #hint.on~#tools{z-index:6}
   #hint{bottom:calc(72px + env(safe-area-inset-bottom))!important}
+  /* 手机横屏看照片：照片在左，文字和翻页在右，不用往下滑 */
+  @media (orientation:landscape) and (max-height:520px){
+    .card:has(.pola.has){width:min(470px,72vw);max-height:calc(100vh - 56px)}
+    #mb:has(.pola.has){display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;column-gap:12px;align-items:center}
+    #mb .pola.has{grid-row:1 / 3;margin:4px;padding:8px 8px 4px}
+    #mb .pola.has img{max-height:calc(100vh - 170px);max-width:34vw}
+    #mb .pola.has .cap{font-size:20px}
+    #mb:has(.pola.has) p{align-self:end}
+  }
 </style>
+<script defer src="sfx.js"></script>
 <script defer src="booth.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
@@ -151,7 +163,7 @@
 <body>
 <div id="hud"><div class="title script"><b>Yuemei<i>♥</i></b><small>✦ her little world ✦</small></div><div id="prog">已逛 0 / 15</div></div>
 <div id="hint"><span>单指旋转 · 双指缩放和平移 · 点闪光的小物件</span></div>
-<div id="tools"><button id="mode">✥ 切到平移</button><button id="recenter">⟲ 回到中间</button><button id="music">♪ 音乐:关</button></div>
+<div id="tools"><button id="mode">✥ 切到平移</button><button id="recenter">⟲ 回到中间</button><button id="music">♪ 音乐:关</button><button id="sfx">🔔 音效:开</button></div>
 <button id="home" title="回到全景">⌂</button>
 <div id="intro">
   <div class="hb script">Happy Birthday</div>
@@ -176,44 +188,53 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
    ======================================================================== */
 const CFG = {
   name: 'Yuemei',
-  music: 'music/bgm.mp3',        // 背景音乐:进门时开始播放,点唱片机或左下角按钮开关
-  letter: { title: 'Dear 姐', body: ['生日快乐!', '这里先放一段占位的话。等你把想说的写进来,这封信就成了只属于她的那一封。', '—— 你的名字'] },
+  music: 'music/bgm.mp3',        // 背景音乐：进门时开始播放，点唱片机或左下角按钮开关
+  letter: { title: '姐姐：', body: [
+    '生日快乐！',
+    '从小我就觉得，你什么都懂，什么都难不倒你。现在我长大了，还是这么觉得。',
+    '你漂亮、温柔，又特别厉害。每次说起“我姐姐”，我都很得意。',
+    '新的一岁，希望你少一点辛苦，多一点开心，想要的都能得到。',
+    '永远是你的头号粉丝，最喜欢姐姐了。'
+  ], sign: '【您最忠实的奴仆】' },
   polaroids: [
-    { cap: 'No.1', note: '这里放一张照片,再配一句这张照片背后的小故事。', img: '' },
-    { cap: 'No.2', note: '第二张:可以是你们的合照,也可以是她笑得最好看的一张。', img: '' },
-    { cap: 'No.3', note: '第三张,占位。', img: '' },
-    { cap: 'No.4', note: '第四张,占位。', img: '' },
-    { cap: 'No.5', note: '第五张,占位。', img: '' },
-    { cap: 'No.6', note: '第六张,占位。', img: '' }
+    { cap: 'No.1', note: '请允许我炫耀一下：这是我姐姐。', img: 'photos/1.jpg', fy: 0.33 },
+    { cap: 'No.2', note: '姐姐一笑，整张照片都亮了。', img: 'photos/2.jpg', fy: 0.3 },
+    { cap: 'No.3', note: '随手一拍都像杂志封面。', img: 'photos/3.jpg', fy: 0.32 },
+    { cap: 'No.4', note: '风景很好看，但我只看到了你。', img: 'photos/4.jpg', fy: 0.38 },
+    { cap: 'No.5', note: '可爱和漂亮，怎么两样都占了。', img: 'photos/5.jpg', fy: 0.24 },
+    { cap: 'No.6', note: '建议把这张放大，挂在客厅正中间。', img: 'photos/6.jpg', fy: 0.45 }
   ],
   menuTitle: 'YUEMEI 特调',
   menu: [
-    { n: '玫瑰荔枝气泡', d: '甜甜的,像今天的心情', p: '¥ 爱' },
+    { n: '玫瑰荔枝气泡', d: '甜甜的，像今天的心情', p: '¥ 爱' },
     { n: '奶油草莓拿铁', d: '加双倍的开心', p: '¥ 爱' },
-    { n: '蝴蝶结可可', d: '热的,抱着喝', p: '¥ 爱' },
+    { n: '蝴蝶结可可', d: '热的，抱着喝', p: '¥ 爱' },
     { n: '生日限定·好运茶', d: '喝完就会心想事成', p: '¥ 爱' }
   ],
-  notes: [['生日快乐!', '#fbc9d4'], ['新的一岁也要闪闪发光', '#fff0c9'], ['永远十八岁', '#d6ecdf'],
-          ['想吃的都吃到', '#e3d7f3'], ['天天开心', '#ffd9c2'], ['(这里加亲友的留言)', '#fbc9d4']],
+  notesTitle: '我想对你说的小话',
+  notes: [['姐姐今天也好漂亮。', '#fbc9d4'], ['姐已经很厉害了，今天早点休息吧。', '#fff0c9'], ['姐姐，你是我从小到大的骄傲。', '#d6ecdf'],
+          ['不用什么都做到最好，在我这里姐早就是第一名了。', '#e3d7f3'], ['不管几岁，都是我心里最酷的姐姐。', '#ffd9c2'], ['生日快乐，今天全世界你最大。', '#fbc9d4']],
   gacha: [
-    ['🎀', '抽到一张【撒娇券】', '可在任意时刻向我撒娇一次,不许拒绝。'],
-    ['🍓', '抽到一份【草莓蛋糕】', '兑换方式:告诉我时间,我来买。'],
-    ['🌹', '抽到【一束玫瑰】', '占位:换成你想送的真实礼物。'],
-    ['⭐', '抽到【许愿星】', '今年的愿望,一个都不会落空。'],
-    ['🧸', '抽到【熊熊抱抱】', '随时可兑换,有效期:永久。'],
-    ['💌', '抽到【一封情书】', '占位:换成你想对她说的话。']
+    ['🎀', '抽到一张【撒娇券】', '可在任意时刻向我撒娇一次，不许拒绝。'],
+    ['🍓', '抽到一份【草莓蛋糕】', '兑换方式：告诉我时间，我来买。'],
+    ['💐', '抽到【鲜花一束】', '鲜花一束，送给比花好看的人。'],
+    ['⭐', '抽到【许愿星】', '今年的愿望，一个都不会落空。'],
+    ['🧸', '抽到【熊熊抱抱】', '随时可兑换，有效期：永久。'],
+    ['🛵', '抽到一张【跑腿券】', '拿快递、买东西，一句话我就出发。'],
+    ['📷', '抽到【专属摄影师】', '陪你拍照一次，拍到你满意为止。']
   ],
-  card: { front: 'Special Card', backTitle: 'YUEMEI 限定特典', backText: '凭此卡可在今天提一个任性的小要求。\n(占位:换成你们之间的梗。)' },
-  roses: '玫瑰给你,今天你是全场的主角。',
-  wish: '蜡烛吹灭啦!愿望一定会实现 ✨',
+  card: { front: 'Special Card', backTitle: 'YUEMEI 限定特典', backText: '我的偶像不在电视上，在我们家。' },
+  roses: '玫瑰给你，今天你是全场的主角。',
+  wish: '蜡烛吹灭啦！愿望一定会实现 ✨',
+  booksTitle: 'My Sister, My Star',
   books: [
-    { t: '我们的第一次', d: '占位:写一段你们最初的回忆。', c: '#f4a9b9' },
-    { t: '那些好笑的瞬间', d: '占位:只有你们俩懂的梗。', c: '#cfe8dc' },
-    { t: '写给未来的你', d: '占位:对她明年的小期待。', c: '#e3d7f3' },
-    { t: '她教会我的事', d: '占位:感谢的话。', c: '#ffd9c2' }
+    { t: '想向全世界炫耀', d: '如果可以，我想逢人就说：看，这是我姐姐。好看吧？厉害吧？羡慕吧？', c: '#f4a9b9' },
+    { t: '有你真好', d: '有姐姐的好处是，不管走多远，前面总有一个人，让我知道可以往哪里走。', c: '#cfe8dc' },
+    { t: '你教会我的事', d: '原来一个人可以又温柔又强大，因为我亲眼见过。', c: '#e3d7f3' },
+    { t: '对你的期待', d: '希望你永远闪闪发光，累的时候也记得，有个人一直觉得你最棒。', c: '#ffd9c2' }
   ],
-  gift: { title: '给你的礼物', big: '🎁', text: '占位:这里写你准备的真实礼物,或者一张兑换券。' },
-  teddy: '熊熊说:抱一下,今年的运气都归你。',
+  gift: { title: '姐姐约会日', big: '🎁', text: '吃饭、逛街、喝咖啡，路线你定，我全程陪同。<br>（其实最大受益者是我哈哈哈）' },
+  teddy: '熊熊说：抱一下，今年的运气都归你。',
   record: '音乐之后放这里 ♪',
   snapCaption: 'Happy Birthday YUEMEI'
 };
@@ -736,10 +757,20 @@ const polaTex = i => cv(256, 300, (g, w, h) => {
   g.fillStyle = '#d9788f'; g.font = 'italic 600 33px ' + SCRIPT; g.fillText(CFG.polaroids[i].cap, w / 2, h - 18);
 });
 const polaGeo = RB(.82, .96, .025, .012);
+// 墙上的小拍立得：照片加载好后按脸的位置（fy）裁成正方形画进去
+function polaPhoto(i, tex) {
+  const p = CFG.polaroids[i]; if (!p.img) return;
+  const im = new Image(); im.onload = () => {
+    const c = tex.image, g = c.getContext('2d'), box = c.width - 32, s = Math.min(im.width, im.height);
+    const sy = Math.max(0, Math.min(im.height - s, (p.fy ?? .4) * im.height - s / 2));
+    g.drawImage(im, (im.width - s) / 2, sy, s, s, 16, 16, box, box); tex.needsUpdate = true;
+  }; im.src = p.img;
+}
 for (let i = 0; i < 6; i++) {
   const col = i % 3, row = Math.floor(i / 3);
   const p = new THREE.Group(); p.position.set((col - 1) * 1.08, .52 - row * 1.12, .07); p.rotation.z = (Math.random() - .5) * .14; pegG.add(p);
-  mesh(polaGeo, new THREE.MeshStandardMaterial({ map: polaTex(i), roughness: .55 }), { parent: p, cast: true });
+  const tex = polaTex(i); polaPhoto(i, tex);
+  mesh(polaGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: .55 }), { parent: p, cast: true });
   mesh(RB(.32, .08, .01, .004), std(['#f9cfd8', '#fff0c9', '#cfe8dc'][i % 3], { transparent: true, opacity: .85 }), { parent: p, y: .5, z: .02 });
   mesh(RB(.06, .12, .02, .005), std('#d9bd8c', { roughness: .4, metalness: .4 }), { parent: p, y: .46, z: .03 });
 }
@@ -750,7 +781,7 @@ proxy(pegG, 1.6, 0, 0, .3, 1.2, .85, .3); reg(pegG, 'polaroid');
 const noteWall = wallGroup('left', .3); const noteG = new THREE.Group(); noteG.position.set(0, 2.4, .06); noteWall.add(noteG);
 CFG.notes.forEach(([txt, col], i) => {
   const c = i % 3, r = Math.floor(i / 3);
-  const t = cv(128, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(122,74,85,.55)'; g.textAlign = 'center'; g.font = '700 22px ' + SANS; const s = txt.slice(0, 8); g.fillText(s.slice(0, 4), w / 2, 60); g.fillText(s.slice(4), w / 2, 90); });
+  const t = cv(128, 128, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(122,74,85,.55)'; g.textAlign = 'center'; g.font = '700 18px ' + SANS; const lines = txt.match(/.{1,6}[，。！]?/g); lines.forEach((l, k) => g.fillText(l, w / 2, 70 + (k - (lines.length - 1) / 2) * 24)); });
   const n = new THREE.Group(); n.position.set((c - 1) * .56, .3 - r * .56, 0); n.rotation.z = (Math.random() - .5) * .24; noteG.add(n);
   mesh(new THREE.PlaneGeometry(.48, .48), new THREE.MeshStandardMaterial({ map: t, roughness: .95 }), { parent: n, cast: true });
   mesh(new THREE.PlaneGeometry(.24, .08), new THREE.MeshStandardMaterial({ color: '#fff', transparent: true, opacity: .6 }), { parent: n, y: .24, z: .005 });
@@ -862,8 +893,8 @@ blob(4.9, -.2, 1.3);
 proxy(roseT, .6, 0, 1.2, 0); reg(roseT, 'roses');
 
 const balloons = [];
-// 三束气球:拍照花环旁(靠前角,不挡花环)、左后角、右后角
-[[[-5.2, 4.75], [-4.6, 4.8], [-5.55, 4.3]], [[-5.45, -4.45], [-4.95, -4.6], [-5.55, -3.9]], [[5.5, -4.4], [5.0, -4.6], [5.55, -3.8]]]
+// 三束气球：拍照花环旁、窗户和横幅之间、右后角（都避开照片墙）
+[[[-5.2, 4.75], [-4.6, 4.8], [-5.55, 4.3]], [[-2.5, -4.55], [-2.25, -4.3], [-2.75, -4.35]], [[5.5, -4.4], [5.0, -4.6], [5.55, -3.8]]]
   .flatMap(spot => spot.map(([x, z], k) => [x, z, ['#f4a9b9', '#fff3ee', '#e98aa2'][k], k]))
   .forEach(([x, z, col, k], i) => {
   const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
@@ -1064,11 +1095,11 @@ modal.addEventListener('pointerdown', e => { if (e.target === modal) closeModal(
 let toastT;
 function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
 function markSeen(n) { seen.add(n); $('prog').textContent = `已逛 ${seen.size} / ${TOTAL}`; if (hotspots[n]) hotspots[n].userData.seen = true; }
-function finale() { openModal(`<h2 class="script">Thank you ♡</h2><div class="big">🎂🎀🌹</div><p style="text-align:center">${TOTAL} 个小角落都逛完啦。<br>生日快乐,${CFG.name}!</p>`); }
+function finale() { SFX.play('finale'); openModal(`<h2 class="script">Thank you ♡</h2><div class="big">🎂🎀🌹</div><p style="text-align:center">${TOTAL} 个小角落都逛完啦。<br>生日快乐,${CFG.name}!</p>`); }
 function showPola(i) {
   const n = CFG.polaroids.length; i = (i + n) % n; const p = CFG.polaroids[i], gr = polaGrad[i % polaGrad.length];
   const ph = p.img ? `<img src="${p.img}">` : `♡<small>把照片放在这里</small>`;
-  openModal(`<div class="pola"><div class="ph" style="background:linear-gradient(135deg,${gr[0]},${gr[1]})">${ph}</div><div class="cap">${p.cap}</div></div>
+  openModal(`<div class="pola${p.img ? ' has' : ''}">${p.img ? ph : `<div class="ph" style="background:linear-gradient(135deg,${gr[0]},${gr[1]})">${ph}</div>`}<div class="cap">${p.cap}</div></div>
     <p>${p.note}</p><div class="nav"><button data-pola="${i - 1}">‹</button><span>${i + 1} / ${n}</span><button data-pola="${i + 1}">›</button></div>`);
 }
 mb.addEventListener('click', e => {
@@ -1134,10 +1165,13 @@ function setMusic(on) {
   $('music').textContent = on ? '♪ 音乐:开' : '♪ 音乐:关';
 }
 $('music').onclick = () => setMusic(!recOn);
+$('sfx').onclick = () => { SFX.on = !SFX.on; $('sfx').textContent = SFX.on ? '🔔 音效:开' : '🔕 音效:关'; SFX.play('menu'); };
 function bounce(o) { o.userData.bt = 0; }
 const later = (ms, fn) => setTimeout(fn, ms);
 function trigger(name) {
   const f = focusTo(name); const delay = f ? 650 : 0;
+  // 音效和画面动作对齐:要等镜头推近的,晚一点出声;扭蛋在 pullGacha 里放,蜡烛分吹灭和点燃两种
+  if (name !== 'gacha') SFX.play(name === 'cake' && !cakeLit ? 'relight' : name, ['cake', 'window', 'record', 'photo', 'chandelier'].includes(name) ? 0 : (name === 'gifts' ? delay + 300 : delay) / 1000);
   switch (name) {
     case 'cake':
       markSeen('cake');
@@ -1145,12 +1179,12 @@ function trigger(name) {
       else { cakeLit = true; toast('蜡烛又亮啦 ✨ 再许一个愿'); if (f) later(900, () => { if (!modal.classList.contains('show')) restoreView(); }); }
       bounce(cake); break;
     case 'chandelier': markSeen('chandelier'); bounce(chand); chand.userData.sway = 1; later(delay, () => burst(new THREE.Vector3(0, 3.75, CZ), 'gold', 3, 120)); toast('叮铃~ ✨'); later(delay + 1400, () => { if (focused && !modal.classList.contains('show')) restoreView(); }); break;
-    case 'banner': markSeen('banner'); bounce(bannerGrp); later(delay, () => openModal(`<h2 class="script">${CFG.letter.title}</h2>${CFG.letter.body.map(t => `<p>${t}</p>`).join('')}`)); break;
+    case 'banner': markSeen('banner'); bounce(bannerGrp); later(delay, () => openModal(`<h2 class="script">${CFG.letter.title}</h2>${CFG.letter.body.map(t => `<p>${t}</p>`).join('')}<p style="text-align:right">${CFG.letter.sign}</p>`)); break;
     case 'polaroid': markSeen('polaroid'); bounce(pegG); later(delay, () => showPola(0)); break;
     case 'menu': markSeen('menu'); bounce(menuG);
       later(delay, () => openModal(`<h2 class="script">Menu</h2><h3>${CFG.menuTitle}</h3><div class="menu"><ul>${CFG.menu.map(m => `<li><div><b>${m.n}</b><small>${m.d}</small></div><em>${m.p}</em></li>`).join('')}</ul></div>`)); break;
     case 'notes': markSeen('notes'); bounce(noteG);
-      later(delay, () => openModal(`<h2 class="script">Messages</h2><div class="notes">${CFG.notes.map(([t, c]) => `<div style="background:${c}">${t}</div>`).join('')}</div>`)); break;
+      later(delay, () => openModal(`<h2 class="script">Messages</h2><h3>${CFG.notesTitle}</h3><div class="notes">${CFG.notes.map(([t, c]) => `<div style="background:${c}">${t}</div>`).join('')}</div>`)); break;
     case 'card': markSeen('card'); bounce(cardG);
       later(delay, () => openModal(`<h2 class="script">Special Card</h2><div class="flip"><div class="in"><div class="f"><div class="script">${CFG.card.front}</div><p>${CFG.name}</p><small>点一下翻面</small></div>
         <div class="b"><h3>${CFG.card.backTitle}</h3><p>${CFG.card.backText.replace(/\n/g, '<br>')}</p></div></div></div>`)); break;
@@ -1162,7 +1196,7 @@ function trigger(name) {
     case 'record': markSeen('record'); setMusic(!recOn); toast(recOn ? '♪ 播放中' : '唱片停下啦');
       if (f) later(1300, () => { if (focused && !modal.classList.contains('show')) restoreView(); }); break;
     case 'books': markSeen('books');
-      later(delay, () => openModal(`<h2 class="script">Our Story</h2><ul class="books">${CFG.books.map(b => `<li><div class="spine" style="background:${b.c}"></div><div><b>${b.t}</b><small>${b.d}</small></div></li>`).join('')}</ul>`)); break;
+      later(delay, () => openModal(`<h2 class="script">${CFG.booksTitle}</h2><ul class="books">${CFG.books.map(b => `<li><div class="spine" style="background:${b.c}"></div><div><b>${b.t}</b><small>${b.d}</small></div></li>`).join('')}</ul>`)); break;
     case 'gifts': markSeen('gifts'); giftLids.forEach((g, i) => { g.t = -i * .15; g.open = true; });
       later(delay + 300, () => { burst(new THREE.Vector3(3.9, 1.6, 2.2), 'party', 5, 140); openModal(`<h2 class="script">${CFG.gift.title}</h2><div class="big">${CFG.gift.big}</div><p style="text-align:center">${CFG.gift.text}</p>`); });
       later(delay + 4000, () => giftLids.forEach(g => { g.open = false; })); break;
@@ -1175,6 +1209,7 @@ function pullGacha(delay) {
   if (gachaBusy) return; gachaBusy = true; markSeen('gacha'); bounce(gacha);
   if (!gachaBag.length) gachaBag = CFG.gacha.map((_, i) => i).sort(() => Math.random() - .5);
   const item = CFG.gacha[gachaBag.pop()];
+  SFX.play('gacha', delay / 1000);
   later(delay, () => {
     knob.userData.spin = 0;
     if (capsule) { scene.remove(capsule.g); capsule = null; }
@@ -1192,7 +1227,7 @@ function openBooth() {
     if (!photo) return;
     if (devMat.map) devMat.map.dispose();
     devMat.map = new THREE.CanvasTexture(photo); devMat.map.colorSpace = THREE.SRGBColorSpace;
-    devMat.color.set('#ffffff'); devMat.needsUpdate = true; ejectT = 0;
+    devMat.color.set('#ffffff'); devMat.needsUpdate = true; ejectT = 0; SFX.play('print');
     const a = photo.width / photo.height; devPlane.scale.set(Math.min(1, a), Math.min(1, 1 / a), 1);   // 保持照片比例
   } });
 }
